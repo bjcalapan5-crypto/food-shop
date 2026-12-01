@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Cart</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">
+      <img src="images/logo.png" alt="Logo" onerror="this.style.display='none'">
+      <span class="shop-name">My Food Shop</span>
+    </a>
+    <nav>
+      <a href="index.html#menu">Menu</a>
+      <a href="index.html#about">About</a>
+      <a class="cart-link" href="cart.html">🛒 Cart (<span id="count">0</span>)</a>
+    </nav>
+  </header>
+
+  <div class="page">
+
+    <!-- Thank-you screen (shown after a successful order) -->
+    <div class="box" id="thanks">
+      <h2>Thank you for your order! 🎉</h2>
+      <p>Your order number is</p>
+      <p class="order-id" id="thanks-id"></p>
+      <p>We will contact you soon to confirm your order.</p>
+      <p><a class="shop-messenger" href="#" target="_blank" rel="noopener">Message us on Messenger</a> if you have questions.</p>
+      <p><a class="btn" href="index.html">Back to menu</a></p>
+    </div>
+
+    <div id="shop-area">
+      <h1>Your Cart</h1>
+
+      <div class="box" id="cart-box"></div>
+
+      <div class="box" id="checkout-box">
+        <h2>Checkout</h2>
+        <form id="order-form">
+          <label for="name">Full name *</label>
+          <input type="text" id="name" required autocomplete="name">
+
+          <label for="phone">Mobile number * <span class="hint">(e.g. 09123456789)</span></label>
+          <input type="tel" id="phone" required inputmode="numeric" pattern="09[0-9]{9}"
+                 title="Enter an 11-digit number starting with 09" autocomplete="tel">
+
+          <label for="address">Delivery address / landmark *</label>
+          <textarea id="address" required autocomplete="street-address"></textarea>
+
+          <label for="date">Preferred delivery date</label>
+          <input type="date" id="date">
+
+          <label>Payment method *</label>
+          <div class="radio-row">
+            <label><input type="radio" name="payment" value="Cash on Delivery" checked> Cash on Delivery</label>
+            <label><input type="radio" name="payment" value="GCash"> GCash</label>
+          </div>
+
+          <div class="gcash-box" id="gcash-box">
+            <strong>Pay via GCash</strong>
+            <p>Send the total amount to:<br>
+              <strong id="gcash-number"></strong><br>
+              <span id="gcash-name"></span>
+            </p>
+            <img src="images/gcash-qr.png" alt="GCash QR code" onerror="this.style.display='none'">
+            <label for="gcashRef">GCash reference number *</label>
+            <input type="text" id="gcashRef" inputmode="numeric">
+            <p class="hint">Pay first, then enter the reference number from your GCash receipt.</p>
+          </div>
+
+          <label for="notes">Notes (optional)</label>
+          <textarea id="notes" placeholder="Allergies, special requests, etc."></textarea>
+
+          <p style="margin-top:16px"><button type="submit" id="submit-btn">Place Order</button></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer>© <span class="shop-name"></span>. All rights reserved.</footer>
+
+  <script src="products.js"></script>
+  <script src="cart.js"></script>
+  <script>
+    document.title = "Cart | " + SHOP.name;
+
+    // ---------- Show the cart ----------
+    function renderCart() {
+      const lines = cartLines();
+      const box = document.getElementById("cart-box");
+      const checkout = document.getElementById("checkout-box");
+
+      if (lines.length === 0) {
+        box.innerHTML = '<p>Your cart is empty.</p><a class="btn" href="index.html#menu">Browse products</a>';
+        checkout.style.display = "none";
+        return;
+      }
+      checkout.style.display = "block";
+
+      const subtotal = cartSubtotal();
+      const total = subtotal + SHOP.deliveryFee;
+
+      box.innerHTML = lines.map(l => `
+        <div class="cart-row">
+          <img src="${l.image}" alt="${l.name}" onerror="this.onerror=null;this.src=PLACEHOLDER">
+          <div class="cart-info">
+            <strong>${l.name}</strong><br>
+            <small>${peso(l.price)} each</small>
+          </div>
+          <div class="qty">
+            <button type="button" onclick="changeQty(${l.id}, -1)">−</button>
+            <span>${l.qty}</span>
+            <button type="button" onclick="changeQty(${l.id}, 1)">+</button>
+          </div>
+          <div><strong>${peso(l.lineTotal)}</strong></div>
+          <button type="button" class="remove" onclick="removeItem(${l.id})" title="Remove">✕</button>
+        </div>`).join("") + `
+        <div class="totals">
+          <div>Subtotal: ${peso(subtotal)}</div>
+          <div>Delivery fee: ${peso(SHOP.deliveryFee)}</div>
+          <div class="grand">Total: ${peso(total)}</div>
+        </div>`;
+    }
+
+    // ---------- GCash box toggle ----------
+    document.getElementById("gcash-number").textContent = SHOP.gcashNumber;
+    document.getElementById("gcash-name").textContent = SHOP.gcashName;
+
+    function togglePayment() {
+      const isGcash = document.querySelector('input[name="payment"]:checked').value === "GCash";
+      document.getElementById("gcash-box").style.display = isGcash ? "block" : "none";
+      document.getElementById("gcashRef").required = isGcash;
+    }
+    document.querySelectorAll('input[name="payment"]').forEach(r => r.addEventListener("change", togglePayment));
+
+    // Earliest delivery date = today
+    document.getElementById("date").min = new Date().toISOString().split("T")[0];
+
+    // ---------- Place order ----------
+    document.getElementById("order-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const lines = cartLines();
+      if (lines.length === 0) { alert("Your cart is empty."); return; }
+
+      if (SHOP.orderUrl.indexOf("PASTE_") === 0) {
+        alert("The order system is not connected yet. Paste your Google Apps Script Web App URL into products.js (orderUrl).");
+        return;
+      }
+
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+
+      const orderId = "ORD-" + Date.now().toString().slice(-7);
+      const total = cartSubtotal() + SHOP.deliveryFee;
+
+      const data = {
+        orderId: orderId,
+        name: document.getElementById("name").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        address: document.getElementById("address").value.trim(),
+        deliveryDate: document.getElementById("date").value,
+        payment: document.querySelector('input[name="payment"]:checked').value,
+        gcashRef: document.getElementById("gcashRef").value.trim(),
+        items: lines.map(l => l.name + " x" + l.qty).join(", "),
+        total: total,
+        notes: document.getElementById("notes").value.trim()
+      };
+
+      try {
+        await fetch(SHOP.orderUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(data)
+        });
+        saveCart([]);
+        document.getElementById("shop-area").style.display = "none";
+        document.getElementById("thanks-id").textContent = orderId;
+        document.getElementById("thanks").style.display = "block";
+        window.scrollTo(0, 0);
+      } catch (err) {
+        alert("Sorry, the order could not be sent. Please check your internet connection and try again, or message us on Messenger.");
+        btn.disabled = false;
+        btn.textContent = "Place Order";
+      }
+    });
+
+    renderCart();
+    togglePayment();
+  </script>
+</body>
+</html>

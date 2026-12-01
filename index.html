@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Food Shop</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">
+      <img src="images/logo.png" alt="Logo" onerror="this.style.display='none'">
+      <span class="shop-name">My Food Shop</span>
+    </a>
+    <nav>
+      <a href="#menu">Menu</a>
+      <a href="#about">About</a>
+      <a class="cart-link" href="cart.html">🛒 Cart (<span id="count">0</span>)</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1 class="shop-name">My Food Shop</h1>
+    <p class="shop-tagline">Fresh, local and made with love</p>
+    <a class="btn" href="#menu">Order Now</a>
+  </section>
+
+  <h2 class="section-title" id="menu">Our Products</h2>
+  <main id="product-list"></main>
+
+  <section class="page" id="about">
+    <div class="box">
+      <h2>About Us</h2>
+      <p>Write a short story about your shop here: who you are, what makes your food special, and where you deliver.</p>
+      <h3>How to order</h3>
+      <ol>
+        <li>Add the items you want to your cart.</li>
+        <li>Go to your cart and fill in the order form.</li>
+        <li>Choose Cash on Delivery or GCash.</li>
+        <li>We will confirm your order by phone or Messenger.</li>
+      </ol>
+      <h3>Contact</h3>
+      <p>
+        Phone: <span class="shop-phone"></span><br>
+        <a class="shop-messenger" href="#" target="_blank" rel="noopener">Message us on Messenger</a>
+      </p>
+    </div>
+  </section>
+
+  <footer>© <span class="shop-name"></span>. All rights reserved.</footer>
+
+  <script src="products.js"></script>
+  <script src="cart.js"></script>
+  <script>
+    document.title = SHOP.name;
+    document.getElementById("product-list").innerHTML = products.map(p => `
+      <div class="card">
+        <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src=PLACEHOLDER">
+        <h3>${p.name}</h3>
+        <p>${p.desc}</p>
+        <div class="price">${peso(p.price)}</div>
+        <button onclick="addToCart(${p.id})">Add to Cart</button>
+      </div>`).join("");
+  </script>
+</body>
+</html>
